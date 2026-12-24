@@ -1,0 +1,7 @@
+import type Ionicons from '@expo/vector-icons/Ionicons';
+import type { ComponentProps } from 'react';
+
+/** Any Ionicons glyph name. */
+export type IconName = ComponentProps<typeof Ionicons>['name'];
+
+export type ToastType = 'success' | 'error' | 'info';
