@@ -4,14 +4,14 @@ import { cartService } from '@/services/cart.service';
 import { addressService } from '@/services/address.service';
 import { categoryService, productService } from '@/services/product.service';
 import { queryKeys } from '@/services/query/keys';
-import { useRecentlyViewedStore } from '@/store/historyStore';
+import { useAppSelector } from '@/store';
 import type { ProductQuery } from '@/types';
 import { PATTERNS } from '@/utils/validation';
 
 const PAGE_SIZE = 20;
 
 export function useHomeFeed() {
-  const recentIds = useRecentlyViewedStore((state) => state.productIds);
+  const recentIds = useAppSelector((state) => state.recentlyViewed.productIds);
   const recent = recentIds.slice(0, 6);
   return useQuery({
     queryKey: queryKeys.home(recent),

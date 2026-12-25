@@ -11,8 +11,7 @@ import { useCoarseNow } from '@/hooks/useNow';
 import { openTab } from '@/navigation/tabs';
 import { getErrorMessage } from '@/services/api/errors';
 import { cartService } from '@/services/cart.service';
-import { useCartStore } from '@/store/cartStore';
-import { useCheckoutStore } from '@/store/checkoutStore';
+import { applyCartCoupon, removeCartCoupon, setBuyNowCoupon, useAppDispatch, useAppSelector } from '@/store';
 import type { Coupon } from '@/types';
 import { formatDate, formatPrice } from '@/utils/format';
 import { haptics } from '@/utils/haptics';
@@ -101,13 +100,11 @@ export default function CouponsScreen() {
   const now = useCoarseNow();
   const { spacing } = useTheme();
 
-  const cartItems = useCartStore((state) => state.items);
-  const cartCoupon = useCartStore((state) => state.coupon);
-  const applyCartCoupon = useCartStore((state) => state.applyCoupon);
-  const removeCartCoupon = useCartStore((state) => state.removeCoupon);
-  const buyNowItem = useCheckoutStore((state) => state.buyNowItem);
-  const buyNowCoupon = useCheckoutStore((state) => state.buyNowCoupon);
-  const setBuyNowCoupon = useCheckoutStore((state) => state.setBuyNowCoupon);
+  const cartItems = useAppSelector((state) => state.cart.items);
+  const cartCoupon = useAppSelector((state) => state.cart.coupon);
+  const dispatch = useAppDispatch();
+  const buyNowItem = useAppSelector((state) => state.checkout.buyNowItem);
+  const buyNowCoupon = useAppSelector((state) => state.checkout.buyNowCoupon);
 
   const lines = isBuyNow ? (buyNowItem ? [buyNowItem] : []) : cartItems;
   const applied = isBuyNow ? buyNowCoupon : cartCoupon;
@@ -119,16 +116,16 @@ export default function CouponsScreen() {
   const validate = useMutation({ mutationFn: (value: string) => cartService.validateCoupon(value, subtotal) });
 
   const apply = (coupon: Coupon) => {
-    if (isBuyNow) setBuyNowCoupon(coupon);
-    else applyCartCoupon(coupon);
+    if (isBuyNow) dispatch(setBuyNowCoupon(coupon));
+    else dispatch(applyCartCoupon(coupon));
     haptics.success();
     toast.show({ message: `${coupon.code} applied`, type: 'success' });
     router.back();
   };
 
   const remove = () => {
-    if (isBuyNow) setBuyNowCoupon(null);
-    else removeCartCoupon();
+    if (isBuyNow) dispatch(setBuyNowCoupon(null));
+    else dispatch(removeCartCoupon());
     toast.show({ message: 'Coupon removed', type: 'info' });
   };
 

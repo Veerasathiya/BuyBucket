@@ -8,7 +8,7 @@ import { useToast } from '@/context/ToastContext';
 import { useAddresses, useDeleteAddress, useMakeDefaultAddress } from '@/hooks/queries/account';
 import { useRefresh } from '@/hooks/useRefresh';
 import { getErrorMessage } from '@/services/api/errors';
-import { useCheckoutStore } from '@/store/checkoutStore';
+import { selectAddress, useAppDispatch, useAppSelector } from '@/store';
 import type { Address } from '@/types';
 
 /** Saved addresses. With `?select=1` it picks the delivery address for checkout. */
@@ -20,8 +20,8 @@ export default function AddressesScreen() {
   const addresses = useAddresses();
   const deleteAddress = useDeleteAddress();
   const makeDefault = useMakeDefaultAddress();
-  const selectedAddressId = useCheckoutStore((state) => state.selectedAddressId);
-  const selectAddress = useCheckoutStore((state) => state.selectAddress);
+  const selectedAddressId = useAppSelector((state) => state.checkout.selectedAddressId);
+  const dispatch = useAppDispatch();
   const { refreshing, onRefresh } = useRefresh(() => addresses.refetch());
 
   const list = addresses.data ?? [];
@@ -39,7 +39,7 @@ export default function AddressesScreen() {
         onPress: () =>
           deleteAddress.mutate(address.id, {
             onSuccess: () => {
-              if (selectedAddressId === address.id) selectAddress(null);
+              if (selectedAddressId === address.id) dispatch(selectAddress(null));
               toast.show({ message: 'Address removed', type: 'success' });
             },
             onError: (error) => toast.show({ message: getErrorMessage(error), type: 'error' }),
@@ -103,7 +103,7 @@ export default function AddressesScreen() {
               onPress={
                 selecting
                   ? () => {
-                      selectAddress(item.id);
+                      dispatch(selectAddress(item.id));
                       router.back();
                     }
                   : undefined

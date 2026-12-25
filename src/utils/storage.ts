@@ -1,13 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
-import { createJSONStorage, type StateStorage } from 'zustand/middleware';
+
+/** String key-value storage used to persist Redux state. */
+export interface KeyValueStorage {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+}
 
 /**
  * Plain persistent storage (AsyncStorage on native, localStorage on web).
  * Use for non-sensitive data: cart, wishlist, preferences, history.
  */
-export const appStorage = createJSONStorage(() => AsyncStorage);
+export const appStorage: KeyValueStorage = {
+  getItem: (key) => AsyncStorage.getItem(key),
+  setItem: (key, value) => AsyncStorage.setItem(key, value),
+  removeItem: (key) => AsyncStorage.removeItem(key),
+};
 
 function webStorage(): Storage | null {
   try {
@@ -21,41 +31,39 @@ function webStorage(): Storage | null {
  * Encrypted storage backed by the iOS Keychain / Android Keystore via expo-secure-store.
  * Falls back to localStorage on web, where SecureStore is unavailable.
  */
-const secureStateStorage: StateStorage = {
-  async getItem(name) {
-    if (Platform.OS === 'web') return webStorage()?.getItem(name) ?? null;
+export const secureStorage: KeyValueStorage = {
+  async getItem(key) {
+    if (Platform.OS === 'web') return webStorage()?.getItem(key) ?? null;
     try {
-      return await SecureStore.getItemAsync(name);
+      return await SecureStore.getItemAsync(key);
     } catch (error) {
       console.warn('[storage] Failed to read secure item', error);
       return null;
     }
   },
-  async setItem(name, value) {
+  async setItem(key, value) {
     if (Platform.OS === 'web') {
-      webStorage()?.setItem(name, value);
+      webStorage()?.setItem(key, value);
       return;
     }
     try {
-      await SecureStore.setItemAsync(name, value);
+      await SecureStore.setItemAsync(key, value);
     } catch (error) {
       console.warn('[storage] Failed to write secure item', error);
     }
   },
-  async removeItem(name) {
+  async removeItem(key) {
     if (Platform.OS === 'web') {
-      webStorage()?.removeItem(name);
+      webStorage()?.removeItem(key);
       return;
     }
     try {
-      await SecureStore.deleteItemAsync(name);
+      await SecureStore.deleteItemAsync(key);
     } catch (error) {
       console.warn('[storage] Failed to delete secure item', error);
     }
   },
 };
-
-export const secureStorage = createJSONStorage(() => secureStateStorage);
 
 /** Keys used for persisted state. SecureStore keys may only contain [A-Za-z0-9._-]. */
 export const STORAGE_KEYS = {

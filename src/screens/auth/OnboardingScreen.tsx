@@ -13,7 +13,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Logo } from '@/components/brand/Logo';
 import { Button, Icon, Screen, Text } from '@/components/ui';
 import { useTheme } from '@/context/ThemeContext';
-import { usePreferencesStore } from '@/store/preferencesStore';
+import { completeOnboarding, useAppDispatch } from '@/store';
 import type { IconName } from '@/types';
 import { haptics } from '@/utils/haptics';
 
@@ -109,7 +109,7 @@ function Illustration({ slide, size }: { slide: Slide; size: number }) {
 export default function OnboardingScreen() {
   const { colors, spacing } = useTheme();
   const { width, height } = useWindowDimensions();
-  const completeOnboarding = usePreferencesStore((state) => state.completeOnboarding);
+  const dispatch = useAppDispatch();
   const listRef = useRef<FlatList<Slide>>(null);
   const [index, setIndex] = useState(0);
   const last = index === SLIDES.length - 1;
@@ -123,7 +123,7 @@ export default function OnboardingScreen() {
   const finish = () => {
     haptics.light();
     // The root guard then swaps onboarding for the login flow.
-    completeOnboarding();
+    dispatch(completeOnboarding());
   };
 
   const next = () => {

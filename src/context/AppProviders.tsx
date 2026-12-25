@@ -4,9 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, type PropsWithChildren } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Provider as ReduxProvider } from 'react-redux';
 
 import { queryClient, subscribeToAppFocus } from '@/services/query/queryClient';
 import { listenForSessionEnd } from '@/services/session';
+import { store } from '@/store';
 
 import { ThemeProvider, useTheme } from './ThemeContext';
 import { ToastProvider } from './ToastContext';
@@ -43,13 +45,15 @@ export function AppProviders({ children }: PropsWithChildren) {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <NavigationThemeBridge>
-            <ToastProvider>{children}</ToastProvider>
-          </NavigationThemeBridge>
-        </ThemeProvider>
-      </QueryClientProvider>
+      <ReduxProvider store={store}>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider>
+            <NavigationThemeBridge>
+              <ToastProvider>{children}</ToastProvider>
+            </NavigationThemeBridge>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </ReduxProvider>
     </GestureHandlerRootView>
   );
 }

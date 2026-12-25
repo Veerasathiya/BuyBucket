@@ -10,10 +10,7 @@ import { useToast } from '@/context/ToastContext';
 import { useUnreadNotificationCount } from '@/hooks/queries/account';
 import { useLogout } from '@/hooks/queries/auth';
 import { openTab } from '@/navigation/tabs';
-import { useAuthStore } from '@/store/authStore';
-import { useCartStore } from '@/store/cartStore';
-import { usePreferencesStore } from '@/store/preferencesStore';
-import { useWishlistStore } from '@/store/wishlistStore';
+import { setThemePreference, useAppDispatch, useAppSelector } from '@/store';
 import { brandColors, type ThemePreference } from '@/theme';
 import type { IconName } from '@/types';
 import { formatPhone } from '@/utils/format';
@@ -61,12 +58,12 @@ export default function ProfileScreen() {
   const { spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
-  const user = useAuthStore((state) => state.user);
+  const user = useAppSelector((state) => state.auth.user);
   const unread = useUnreadNotificationCount();
-  const wishlistCount = useWishlistStore((state) => state.items.length);
-  const cartCount = useCartStore((state) => state.items.length);
-  const themePreference = usePreferencesStore((state) => state.themePreference);
-  const setThemePreference = usePreferencesStore((state) => state.setThemePreference);
+  const wishlistCount = useAppSelector((state) => state.wishlist.items.length);
+  const cartCount = useAppSelector((state) => state.cart.items.length);
+  const themePreference = useAppSelector((state) => state.preferences.themePreference);
+  const dispatch = useAppDispatch();
   const logout = useLogout();
 
   const confirmLogout = () => {
@@ -154,7 +151,7 @@ export default function ProfileScreen() {
                 { label: 'Dark', value: 'dark', icon: 'moon-outline' },
               ]}
               value={themePreference}
-              onChange={setThemePreference}
+              onChange={(preference) => dispatch(setThemePreference(preference))}
             />
           </View>
         </Section>

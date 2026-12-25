@@ -11,8 +11,7 @@ import { useToast } from '@/context/ToastContext';
 import { useAddresses, useSaveAddress } from '@/hooks/queries/account';
 import { useDeliveryEstimate } from '@/hooks/queries/catalog';
 import { useHeaderHeight } from '@/navigation/useHeaderHeight';
-import { useAuthStore } from '@/store/authStore';
-import { useCheckoutStore } from '@/store/checkoutStore';
+import { selectAddress, useAppDispatch, useAppSelector } from '@/store';
 import type { Address, AddressType } from '@/types';
 import { ADDRESS_TYPE_META } from '@/utils/address';
 import { digitsOnly } from '@/utils/card';
@@ -57,8 +56,8 @@ interface AddressFormProps {
 }
 
 function AddressForm({ existing, selectAfterSave, dismissCount, isFirstAddress }: AddressFormProps) {
-  const user = useAuthStore((state) => state.user);
-  const selectAddress = useCheckoutStore((state) => state.selectAddress);
+  const user = useAppSelector((state) => state.auth.user);
+  const dispatch = useAppDispatch();
   const saveAddress = useSaveAddress();
   const toast = useToast();
   const headerHeight = useHeaderHeight();
@@ -108,7 +107,7 @@ function AddressForm({ existing, selectAfterSave, dismissCount, isFirstAddress }
         id: existing?.id,
         input: { ...values, landmark: values.landmark || undefined },
       });
-      if (selectAfterSave) selectAddress(saved.id);
+      if (selectAfterSave) dispatch(selectAddress(saved.id));
       toast.show({ message: existing ? 'Address updated' : 'Address saved', type: 'success' });
       router.dismiss(dismissCount);
     } catch (error) {

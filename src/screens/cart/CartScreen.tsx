@@ -11,9 +11,7 @@ import { useToast } from '@/context/ToastContext';
 import { useCartActions } from '@/hooks/useCartActions';
 import { useCoarseNow } from '@/hooks/useNow';
 import { openTab } from '@/navigation/tabs';
-import { useCartStore } from '@/store/cartStore';
-import { useCheckoutStore } from '@/store/checkoutStore';
-import { useWishlistStore } from '@/store/wishlistStore';
+import { removeCartCoupon, setCartQuantity, startCartCheckout, useAppDispatch, useAppSelector } from '@/store';
 import { formatPrice, pluralize } from '@/utils/format';
 import { calculatePriceBreakdown } from '@/utils/pricing';
 
@@ -21,12 +19,10 @@ export default function CartScreen() {
   const { colors, spacing } = useTheme();
   const toast = useToast();
   const now = useCoarseNow();
-  const items = useCartStore((state) => state.items);
-  const coupon = useCartStore((state) => state.coupon);
-  const setQuantity = useCartStore((state) => state.setQuantity);
-  const removeCoupon = useCartStore((state) => state.removeCoupon);
-  const wishlistCount = useWishlistStore((state) => state.items.length);
-  const startCartCheckout = useCheckoutStore((state) => state.startCartCheckout);
+  const items = useAppSelector((state) => state.cart.items);
+  const coupon = useAppSelector((state) => state.cart.coupon);
+  const dispatch = useAppDispatch();
+  const wishlistCount = useAppSelector((state) => state.wishlist.items.length);
   const { removeWithUndo, moveToWishlist } = useCartActions();
 
   if (items.length === 0) {
@@ -49,7 +45,7 @@ export default function CartScreen() {
   const breakdown = calculatePriceBreakdown({ lines: items, coupon, deliveryMethod: 'standard', now });
 
   const checkout = () => {
-    startCartCheckout();
+    dispatch(startCartCheckout());
     router.push('/checkout');
   };
 
@@ -71,7 +67,7 @@ export default function CartScreen() {
         renderItem={({ item }) => (
           <CartItemRow
             item={item}
-            onQuantityChange={(quantity) => setQuantity(item.key, quantity)}
+            onQuantityChange={(quantity) => dispatch(setCartQuantity({ key: item.key, quantity }))}
             onRemove={() => removeWithUndo(item)}
             onSaveForLater={() => moveToWishlist(item)}
             onLimitReached={() =>
@@ -86,7 +82,7 @@ export default function CartScreen() {
               discount={breakdown.couponDiscount}
               message={breakdown.couponMessage}
               onPress={() => router.push('/coupons')}
-              onRemove={removeCoupon}
+              onRemove={() => dispatch(removeCartCoupon())}
             />
             <PriceSummary breakdown={breakdown} deliveryLabel="Delivery (standard)" deliveryBaseFee={standard.fee} />
             <View style={styles.trust}>

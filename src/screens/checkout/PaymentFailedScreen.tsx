@@ -9,13 +9,13 @@ import { Button, Icon, Screen, Text } from '@/components/ui';
 import { useTheme } from '@/context/ThemeContext';
 import { useOrder } from '@/hooks/queries/orders';
 import { openTab } from '@/navigation/tabs';
-import { useCheckoutStore } from '@/store/checkoutStore';
+import { useAppSelector } from '@/store';
 import { formatPrice } from '@/utils/format';
 
 export default function PaymentFailedScreen() {
   const params = useLocalSearchParams<{ orderId?: string; message?: string }>();
   const { data: order } = useOrder(params.orderId);
-  const source = useCheckoutStore((state) => state.source);
+  const source = useAppSelector((state) => state.checkout.source);
   const { colors, radius, spacing } = useTheme();
   const insets = useSafeAreaInsets();
 

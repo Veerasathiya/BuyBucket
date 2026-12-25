@@ -6,7 +6,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { useCartActions } from '@/hooks/useCartActions';
 import { openTab } from '@/navigation/tabs';
-import { useWishlistStore } from '@/store/wishlistStore';
+import { addToWishlist, removeFromWishlist, useAppDispatch, useAppSelector } from '@/store';
 import type { WishlistItem } from '@/types';
 import { pluralize } from '@/utils/format';
 import { haptics } from '@/utils/haptics';
@@ -18,16 +18,15 @@ const PADDING = 16;
 function WishlistCard({ item, width }: { item: WishlistItem; width: number }) {
   const { colors, radius } = useTheme();
   const toast = useToast();
-  const remove = useWishlistStore((state) => state.remove);
-  const add = useWishlistStore((state) => state.add);
+  const dispatch = useAppDispatch();
   const { moveToCart } = useCartActions();
   const soldOut = stockState(item.stock) === 'out_of_stock';
 
   const onRemove = () => {
-    const removed = remove(item.productId);
+    const removed = dispatch(removeFromWishlist(item.productId));
     if (!removed) return;
     haptics.selection();
-    toast.show({ message: 'Removed from wishlist', type: 'info', action: { label: 'Undo', onPress: () => add(removed) } });
+    toast.show({ message: 'Removed from wishlist', type: 'info', action: { label: 'Undo', onPress: () => dispatch(addToWishlist(removed)) } });
   };
 
   return (
@@ -80,7 +79,7 @@ function WishlistCard({ item, width }: { item: WishlistItem; width: number }) {
 
 export default function WishlistScreen() {
   const { width } = useWindowDimensions();
-  const items = useWishlistStore((state) => state.items);
+  const items = useAppSelector((state) => state.wishlist.items);
   const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
   const cardWidth = Math.floor((width - PADDING * 2 - GAP * (columns - 1)) / columns);
 

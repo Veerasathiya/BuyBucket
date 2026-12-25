@@ -6,7 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { openTab } from '@/navigation/tabs';
-import { selectIsWishlisted, toWishlistItem, useWishlistStore } from '@/store/wishlistStore';
+import { addToWishlist, removeFromWishlist, selectIsWishlisted, toWishlistItem, useAppDispatch, useAppSelector } from '@/store';
 import type { ProductSummary } from '@/types';
 import { haptics } from '@/utils/haptics';
 
@@ -22,16 +22,15 @@ export interface WishlistButtonProps {
 export function WishlistButton({ product, size = 34, variant = 'overlay', style }: WishlistButtonProps) {
   const { colors } = useTheme();
   const toast = useToast();
-  const wishlisted = useWishlistStore(selectIsWishlisted(product.id));
-  const add = useWishlistStore((state) => state.add);
-  const remove = useWishlistStore((state) => state.remove);
+  const wishlisted = useAppSelector(selectIsWishlisted(product.id));
+  const dispatch = useAppDispatch();
   const scale = useSharedValue(1);
   const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
 
   const onPress = () => {
     scale.set(withSequence(withTiming(1.3, { duration: 110 }), withSpring(1, { damping: 8, stiffness: 260 })));
     if (!wishlisted) {
-      add(toWishlistItem(product));
+      dispatch(addToWishlist(toWishlistItem(product)));
       haptics.light();
       toast.show({
         message: 'Saved to wishlist',
@@ -40,12 +39,12 @@ export function WishlistButton({ product, size = 34, variant = 'overlay', style 
       });
       return;
     }
-    const removed = remove(product.id);
+    const removed = dispatch(removeFromWishlist(product.id));
     haptics.selection();
     toast.show({
       message: 'Removed from wishlist',
       type: 'info',
-      action: removed ? { label: 'Undo', onPress: () => add(removed) } : undefined,
+      action: removed ? { label: 'Undo', onPress: () => dispatch(addToWishlist(removed)) } : undefined,
     });
   };
 

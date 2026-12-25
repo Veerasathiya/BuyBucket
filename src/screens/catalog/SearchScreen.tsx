@@ -7,7 +7,7 @@ import { Chip, Icon, IconButton, RemoteImage, Screen, Text } from '@/components/
 import { useTheme } from '@/context/ThemeContext';
 import { useCategories, useSearchSuggestions, useTrendingSearches } from '@/hooks/queries/catalog';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useSearchHistoryStore } from '@/store/historyStore';
+import { addSearchTerm, clearSearchHistory, removeSearchTerm, useAppDispatch, useAppSelector } from '@/store';
 import type { IconName, SearchSuggestion } from '@/types';
 import { productHref, productListHref } from '@/utils/links';
 
@@ -40,20 +40,18 @@ export default function SearchScreen() {
   const suggestions = useSearchSuggestions(term);
   const trending = useTrendingSearches();
   const { data: categories } = useCategories();
-  const history = useSearchHistoryStore((state) => state.terms);
-  const addHistory = useSearchHistoryStore((state) => state.add);
-  const removeHistory = useSearchHistoryStore((state) => state.remove);
-  const clearHistory = useSearchHistoryStore((state) => state.clear);
+  const history = useAppSelector((state) => state.searchHistory.terms);
+  const dispatch = useAppDispatch();
 
   const search = (value: string) => {
     const query = value.trim();
     if (!query) return;
-    addHistory(query);
+    dispatch(addSearchTerm(query));
     router.push(productListHref({ q: query }));
   };
 
   const openSuggestion = (suggestion: SearchSuggestion) => {
-    addHistory(suggestion.label);
+    dispatch(addSearchTerm(suggestion.label));
     if (suggestion.type === 'product') router.push(productHref(suggestion.id));
     else if (suggestion.type === 'category') {
       const [categoryId, subcategoryId] = suggestion.id.split('/');
@@ -141,7 +139,7 @@ export default function SearchScreen() {
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Text variant="title">Recent searches</Text>
-                <Pressable onPress={clearHistory} hitSlop={8} accessibilityRole="button">
+                <Pressable onPress={() => dispatch(clearSearchHistory())} hitSlop={8} accessibilityRole="button">
                   <Text variant="captionMedium" color="primary">
                     Clear all
                   </Text>
@@ -155,7 +153,7 @@ export default function SearchScreen() {
                       {item}
                     </Text>
                   </Pressable>
-                  <IconButton name="close" size={32} iconSize={16} accessibilityLabel={`Remove ${item} from history`} onPress={() => removeHistory(item)} />
+                  <IconButton name="close" size={32} iconSize={16} accessibilityLabel={`Remove ${item} from history`} onPress={() => dispatch(removeSearchTerm(item))} />
                 </View>
               ))}
             </View>

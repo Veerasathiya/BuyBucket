@@ -6,23 +6,18 @@ import { getErrorMessage } from '@/services/api/errors';
 import { productService } from '@/services/product.service';
 import { queryKeys } from '@/services/query/keys';
 import { queryClient } from '@/services/query/queryClient';
-import { useCartStore } from '@/store/cartStore';
-import { toWishlistItem, useWishlistStore } from '@/store/wishlistStore';
+import { addToCart as addLineToCart, addToWishlist, removeFromCart, removeFromWishlist, restoreCartItem, toWishlistItem, useAppDispatch } from '@/store';
 import type { CartItem, CheckoutLine, WishlistItem } from '@/types';
 import { haptics } from '@/utils/haptics';
 
 /** Cart and wishlist actions with consistent feedback (toasts, haptics and undo). */
 export function useCartActions() {
   const toast = useToast();
-  const addItem = useCartStore((state) => state.addItem);
-  const removeItem = useCartStore((state) => state.removeItem);
-  const restoreItem = useCartStore((state) => state.restoreItem);
-  const addToWishlist = useWishlistStore((state) => state.add);
-  const removeFromWishlist = useWishlistStore((state) => state.remove);
+  const dispatch = useAppDispatch();
 
   /** Adds a line to the cart. Returns false when nothing was added. */
   const addToCart = (line: CheckoutLine, stock: number, options: { silent?: boolean } = {}) => {
-    const result = addItem(line, stock);
+    const result = dispatch(addLineToCart(line, stock));
     if (result === 'limit_reached') {
       haptics.warning();
       toast.show({ message: 'You already have the maximum quantity of this item in your cart', type: 'info' });
@@ -40,13 +35,13 @@ export function useCartActions() {
   };
 
   const removeWithUndo = (item: CartItem) => {
-    const removed = removeItem(item.key);
+    const removed = dispatch(removeFromCart(item.key));
     if (!removed) return;
     haptics.selection();
     toast.show({
       message: `Removed ${removed.title}`,
       type: 'info',
-      action: { label: 'Undo', onPress: () => restoreItem(removed) },
+      action: { label: 'Undo', onPress: () => dispatch(restoreCartItem(removed)) },
     });
   };
 
@@ -57,8 +52,8 @@ export function useCartActions() {
         queryKey: queryKeys.product(item.productId),
         queryFn: () => productService.getProduct(item.productId),
       });
-      addToWishlist(toWishlistItem(product));
-      removeItem(item.key);
+      dispatch(addToWishlist(toWishlistItem(product)));
+      dispatch(removeFromCart(item.key));
       haptics.light();
       toast.show({
         message: 'Moved to your wishlist',
@@ -96,7 +91,7 @@ export function useCartActions() {
       { silent: true }
     );
     if (!added) return;
-    removeFromWishlist(item.productId);
+    dispatch(removeFromWishlist(item.productId));
     toast.show({
       message: 'Moved to cart',
       type: 'success',

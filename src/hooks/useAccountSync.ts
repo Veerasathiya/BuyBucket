@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 
 import { cartService, wishlistService } from '@/services/cart.service';
-import { useAuthStore } from '@/store/authStore';
-import { useCartStore } from '@/store/cartStore';
-import { useWishlistStore } from '@/store/wishlistStore';
+import { replaceCartItems, replaceWishlist, startAppListening, store, useAppSelector } from '@/store';
 import type { CartItem, WishlistItem } from '@/types';
 
 const PUSH_DELAY_MS = 800;
@@ -24,7 +22,7 @@ function mergeWishlist(local: WishlistItem[], remote: WishlistItem[]): WishlistI
  * (debounced). The device copy works offline and is the source of truth.
  */
 export function useAccountSync() {
-  const userId = useAuthStore((state) => state.user?.id);
+  const userId = useAppSelector((state) => state.auth.user?.id);
 
   useEffect(() => {
     if (!userId) return;
@@ -34,22 +32,23 @@ export function useAccountSync() {
     let wishlistTimer: ReturnType<typeof setTimeout> | undefined;
 
     const pushCart = () => {
-      if (!useAuthStore.getState().user) return;
-      cartService.syncCart(useCartStore.getState().items).catch(() => {});
+      const state = store.getState();
+      if (!state.auth.user) return;
+      cartService.syncCart(state.cart.items).catch(() => {});
     };
     const pushWishlist = () => {
-      if (!useAuthStore.getState().user) return;
-      wishlistService.syncWishlist(useWishlistStore.getState().items).catch(() => {});
+      const state = store.getState();
+      if (!state.auth.user) return;
+      wishlistService.syncWishlist(state.wishlist.items).catch(() => {});
     };
 
     (async () => {
       try {
         const [remoteCart, remoteWishlist] = await Promise.all([cartService.getCart(), wishlistService.getWishlist()]);
         if (cancelled) return;
-        const cart = useCartStore.getState();
-        cart.replaceItems(mergeCart(cart.items, remoteCart.items));
-        const wishlist = useWishlistStore.getState();
-        wishlist.replaceItems(mergeWishlist(wishlist.items, remoteWishlist.items));
+        const { cart, wishlist } = store.getState();
+        store.dispatch(replaceCartItems(mergeCart(cart.items, remoteCart.items)));
+        store.dispatch(replaceWishlist(mergeWishlist(wishlist.items, remoteWishlist.items)));
       } catch {
         // Offline: keep the device copy and push it on the next change.
       }
@@ -59,15 +58,19 @@ export function useAccountSync() {
       pushWishlist();
     })();
 
-    const unsubscribeCart = useCartStore.subscribe((state, previous) => {
-      if (!ready || state.items === previous.items) return;
-      clearTimeout(cartTimer);
-      cartTimer = setTimeout(pushCart, PUSH_DELAY_MS);
+    const unsubscribeCart = startAppListening({
+      predicate: (_action, state, previous) => ready && state.cart.items !== previous.cart.items,
+      effect: () => {
+        clearTimeout(cartTimer);
+        cartTimer = setTimeout(pushCart, PUSH_DELAY_MS);
+      },
     });
-    const unsubscribeWishlist = useWishlistStore.subscribe((state, previous) => {
-      if (!ready || state.items === previous.items) return;
-      clearTimeout(wishlistTimer);
-      wishlistTimer = setTimeout(pushWishlist, PUSH_DELAY_MS);
+    const unsubscribeWishlist = startAppListening({
+      predicate: (_action, state, previous) => ready && state.wishlist.items !== previous.wishlist.items,
+      effect: () => {
+        clearTimeout(wishlistTimer);
+        wishlistTimer = setTimeout(pushWishlist, PUSH_DELAY_MS);
+      },
     });
 
     return () => {

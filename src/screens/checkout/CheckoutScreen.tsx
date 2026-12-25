@@ -23,8 +23,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { useCheckoutSession } from '@/hooks/useCheckoutSession';
 import { openTab } from '@/navigation/tabs';
-import { useCartStore } from '@/store/cartStore';
-import { useCheckoutStore } from '@/store/checkoutStore';
+import { removeCartCoupon, setBuyNowCoupon, setBuyNowQuantity, setDeliveryMethod, useAppDispatch } from '@/store';
 import type { DeliveryEstimate } from '@/types';
 import { deliveryLabel } from '@/utils/delivery';
 import { formatPrice } from '@/utils/format';
@@ -64,10 +63,7 @@ export default function CheckoutScreen() {
   const toast = useToast();
   const { now, source, lines, coupon, addresses, address, estimate, sameDayAvailable, deliveryMethod, breakdown } =
     useCheckoutSession();
-  const setDeliveryMethod = useCheckoutStore((state) => state.setDeliveryMethod);
-  const setBuyNowQuantity = useCheckoutStore((state) => state.setBuyNowQuantity);
-  const setBuyNowCoupon = useCheckoutStore((state) => state.setBuyNowCoupon);
-  const removeCartCoupon = useCartStore((state) => state.removeCoupon);
+  const dispatch = useAppDispatch();
 
   if (lines.length === 0) {
     return (
@@ -138,7 +134,7 @@ export default function CheckoutScreen() {
               <SelectableCard
                 key={option.id}
                 selected={deliveryMethod === option.id}
-                onPress={() => setDeliveryMethod(option.id)}
+                onPress={() => dispatch(setDeliveryMethod(option.id))}
                 disabled={unavailable}
                 accessibilityLabel={`${option.title}, ${optionBreakdown.deliveryFeeWaived ? 'free' : formatPrice(option.fee)}`}>
                 <View style={styles.methodTop}>
@@ -183,7 +179,7 @@ export default function CheckoutScreen() {
             <CartItemRow
               key={line.key}
               item={line}
-              onQuantityChange={isBuyNow ? setBuyNowQuantity : undefined}
+              onQuantityChange={isBuyNow ? (quantity) => dispatch(setBuyNowQuantity(quantity)) : undefined}
               onLimitReached={() =>
                 toast.show({ message: `You can buy up to ${line.maxQuantity} of this item per order`, type: 'info' })
               }
@@ -196,7 +192,7 @@ export default function CheckoutScreen() {
           discount={breakdown.couponDiscount}
           message={breakdown.couponMessage}
           onPress={() => router.push(isBuyNow ? '/coupons?for=buy_now' : '/coupons')}
-          onRemove={() => (isBuyNow ? setBuyNowCoupon(null) : removeCartCoupon())}
+          onRemove={() => (isBuyNow ? dispatch(setBuyNowCoupon(null)) : dispatch(removeCartCoupon()))}
         />
 
         <PriceSummary breakdown={breakdown} deliveryLabel={`Delivery (${method.title})`} deliveryBaseFee={method.fee} />

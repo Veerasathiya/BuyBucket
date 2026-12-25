@@ -2,7 +2,7 @@ import axios, { create, type AxiosError, type AxiosRequestConfig, type InternalA
 import { Platform } from 'react-native';
 
 import { ENV } from '@/constants/config';
-import { useAuthStore } from '@/store/authStore';
+import { clearSession, setTokens, store } from '@/store';
 import type { AuthTokens } from '@/types';
 
 import { mockAdapter } from '../mock/adapter';
@@ -32,7 +32,7 @@ export const apiClient = create({
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 
 apiClient.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().tokens?.accessToken;
+  const token = store.getState().auth.tokens?.accessToken;
   if (token && !config.headers.has('Authorization')) {
     config.headers.set('Authorization', `Bearer ${token}`);
   }
@@ -42,7 +42,7 @@ apiClient.interceptors.request.use((config) => {
 let refreshPromise: Promise<AuthTokens> | null = null;
 
 async function refreshTokens(): Promise<AuthTokens> {
-  const refreshToken = useAuthStore.getState().tokens?.refreshToken;
+  const refreshToken = store.getState().auth.tokens?.refreshToken;
   if (!refreshToken) throw new Error('No refresh token');
   // A bare request (no interceptors) so a failing refresh cannot recurse.
   const response = await axios.post<AuthTokens>(
@@ -50,7 +50,7 @@ async function refreshTokens(): Promise<AuthTokens> {
     { refreshToken },
     { baseURL: ENV.apiBaseUrl, adapter: ENV.useMockApi ? mockAdapter : undefined, timeout: 15_000 }
   );
-  useAuthStore.getState().setTokens(response.data);
+  store.dispatch(setTokens(response.data));
   return response.data;
 }
 
@@ -59,7 +59,7 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     const config = error.config as RetriableConfig | undefined;
     const isAuthCall = config?.url?.startsWith('/auth/');
-    const hasSession = Boolean(useAuthStore.getState().tokens);
+    const hasSession = Boolean(store.getState().auth.tokens);
 
     if (error.response?.status === 401 && config && !config._retried && !isAuthCall && hasSession) {
       config._retried = true;
@@ -73,7 +73,7 @@ apiClient.interceptors.response.use(
       } catch {
         // Refresh failed: the session is no longer valid. Clearing it flips the auth guard,
         // which sends the user back to the login screen.
-        useAuthStore.getState().clearSession();
+        store.dispatch(clearSession());
       }
     }
     return Promise.reject(toApiError(error));

@@ -1,7 +1,7 @@
 import { createContext, use, useEffect, type PropsWithChildren } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
 
-import { usePreferencesStore } from '@/store/preferencesStore';
+import { useAppSelector } from '@/store';
 import { lightTheme, themes, type ColorScheme, type Theme } from '@/theme/theme';
 
 const ThemeContext = createContext<Theme>(lightTheme);
@@ -11,7 +11,7 @@ const ThemeContext = createContext<Theme>(lightTheme);
  * appearance, and keeps native UI (alerts, keyboards, pickers) in the same scheme.
  */
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const preference = usePreferencesStore((state) => state.themePreference);
+  const preference = useAppSelector((state) => state.preferences.themePreference);
   const systemScheme = useColorScheme();
   const scheme: ColorScheme =
     preference === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : preference;

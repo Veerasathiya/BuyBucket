@@ -35,9 +35,7 @@ import { getErrorMessage } from '@/services/api/errors';
 import type { CheckoutRequest } from '@/services/checkout.service';
 import { paymentService } from '@/services/payment';
 import { queryKeys } from '@/services/query/keys';
-import { useAuthStore } from '@/store/authStore';
-import { useCartStore } from '@/store/cartStore';
-import { useCheckoutStore } from '@/store/checkoutStore';
+import { clearCart, completeCheckout, setActiveOrderId, useAppDispatch, useAppSelector } from '@/store';
 import type { Address, PaymentSelection, PriceBreakdown, SavedCard, SavedUpi, DeliveryMethodId } from '@/types';
 import { CARD_BRAND_LABEL, cvvLength, digitsOnly, isExpiryInFuture } from '@/utils/card';
 import { formatPrice, pluralize } from '@/utils/format';
@@ -97,12 +95,10 @@ function PaymentForm({ context }: { context: PaymentContext }) {
   const { colors, radius, spacing } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
-  const user = useAuthStore((state) => state.user);
-  const activeOrderId = useCheckoutStore((state) => state.activeOrderId);
-  const source = useCheckoutStore((state) => state.source);
-  const setActiveOrderId = useCheckoutStore((state) => state.setActiveOrderId);
-  const completeCheckout = useCheckoutStore((state) => state.completeCheckout);
-  const clearCart = useCartStore((state) => state.clear);
+  const user = useAppSelector((state) => state.auth.user);
+  const activeOrderId = useAppSelector((state) => state.checkout.activeOrderId);
+  const source = useAppSelector((state) => state.checkout.source);
+  const dispatch = useAppDispatch();
   const placeOrder = usePlaceOrder();
   const validateUpi = useValidateUpi();
   const methods = usePaymentMethods();
@@ -232,8 +228,8 @@ function PaymentForm({ context }: { context: PaymentContext }) {
       if (outcome.status === 'success') {
         haptics.success();
         if (fromThisCheckout) {
-          if (source === 'cart') clearCart();
-          completeCheckout();
+          if (source === 'cart') dispatch(clearCart());
+          dispatch(completeCheckout());
         }
         if (selection.type === 'card' && selection.saveCard) {
           paymentService
@@ -246,7 +242,7 @@ function PaymentForm({ context }: { context: PaymentContext }) {
         return;
       }
 
-      if (fromThisCheckout) setActiveOrderId(orderId);
+      if (fromThisCheckout) dispatch(setActiveOrderId(orderId));
       if (outcome.status === 'failed') {
         haptics.error();
         router.replace(`/payment-failed?orderId=${orderId}&message=${encodeURIComponent(outcome.message)}`);

@@ -8,17 +8,16 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/context/ThemeContext';
 import { useAddresses, useUnreadNotificationCount } from '@/hooks/queries/account';
-import { useAuthStore } from '@/store/authStore';
-import { useCheckoutStore } from '@/store/checkoutStore';
+import { useAppSelector } from '@/store';
 
 /** Brand bar, delivery location and search entry at the top of Home. */
 export function HomeHeader() {
   const { colors, radius, spacing } = useTheme();
   const insets = useSafeAreaInsets();
-  const user = useAuthStore((state) => state.user);
+  const user = useAppSelector((state) => state.auth.user);
   const unread = useUnreadNotificationCount();
   const { data: addresses, isPending } = useAddresses();
-  const selectedAddressId = useCheckoutStore((state) => state.selectedAddressId);
+  const selectedAddressId = useAppSelector((state) => state.checkout.selectedAddressId);
   const address =
     addresses?.find((candidate) => candidate.id === selectedAddressId) ??
     addresses?.find((candidate) => candidate.isDefault) ??

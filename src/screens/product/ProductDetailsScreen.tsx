@@ -32,9 +32,7 @@ import { useMarkReviewHelpful, useReviewHighlights } from '@/hooks/queries/revie
 import { useCartActions } from '@/hooks/useCartActions';
 import { openTab } from '@/navigation/tabs';
 import { toApiError } from '@/services/api/errors';
-import { buildCartKey, selectCartCount, useCartStore } from '@/store/cartStore';
-import { useCheckoutStore } from '@/store/checkoutStore';
-import { useRecentlyViewedStore } from '@/store/historyStore';
+import { addRecentlyViewed, buildCartKey, selectCartCount, startBuyNow, useAppDispatch, useAppSelector } from '@/store';
 import type { CheckoutLine, Product, SelectedVariants } from '@/types';
 import { formatCompactNumber, formatNumber, formatPrice, pluralize } from '@/utils/format';
 import { productListHref } from '@/utils/links';
@@ -86,7 +84,7 @@ function ProductDetails({ product }: { product: Product }) {
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const { addToCart } = useCartActions();
-  const startBuyNow = useCheckoutStore((state) => state.startBuyNow);
+  const dispatch = useAppDispatch();
   const related = useRelatedProducts(product.id);
   const reviews = useReviewHighlights(product.id);
   const markHelpful = useMarkReviewHelpful(product.id);
@@ -144,11 +142,11 @@ function ProductDetails({ product }: { product: Product }) {
   const onBuyNow = () => {
     const line = buildLine();
     if (!line) return;
-    startBuyNow({
+    dispatch(startBuyNow({
       ...line,
       key: buildCartKey(line.productId, line.variants),
       maxQuantity,
-    });
+    }));
     router.push('/checkout');
   };
 
@@ -420,7 +418,7 @@ function ProductDetails({ product }: { product: Product }) {
 }
 
 function HeaderActions({ onShare }: { onShare: () => void }) {
-  const cartCount = useCartStore(selectCartCount);
+  const cartCount = useAppSelector(selectCartCount);
   return (
     <View style={styles.headerActions}>
       <IconButton name="share-outline" accessibilityLabel="Share product" onPress={onShare} />
@@ -437,12 +435,12 @@ function HeaderActions({ onShare }: { onShare: () => void }) {
 export default function ProductDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const product = useProduct(id);
-  const addRecent = useRecentlyViewedStore((state) => state.add);
+  const dispatch = useAppDispatch();
   const productId = product.data?.id;
 
   useEffect(() => {
-    if (productId) addRecent(productId);
-  }, [productId, addRecent]);
+    if (productId) dispatch(addRecentlyViewed(productId));
+  }, [productId, dispatch]);
 
   if (product.isPending) {
     return (

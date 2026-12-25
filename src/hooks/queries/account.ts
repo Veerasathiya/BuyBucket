@@ -5,7 +5,7 @@ import { notificationService } from '@/services/notification.service';
 import { paymentService } from '@/services/payment';
 import { queryKeys } from '@/services/query/keys';
 import { userService } from '@/services/user.service';
-import { useAuthStore } from '@/store/authStore';
+import { store, updateUser } from '@/store';
 import type {
   AddCardInput,
   Address,
@@ -148,7 +148,7 @@ export function useUpdateNotificationPreferences() {
 export function useUpdateProfile() {
   return useMutation({
     mutationFn: (input: UpdateProfileInput) => userService.updateProfile(input),
-    onSuccess: (user) => useAuthStore.getState().updateUser(user),
+    onSuccess: (user) => store.dispatch(updateUser(user)),
   });
 }
 

@@ -9,7 +9,7 @@ import { Avatar, Button, Chip, EmptyState, FormScrollView, FormTextField, Screen
 import { useToast } from '@/context/ToastContext';
 import { useUpdateProfile } from '@/hooks/queries/account';
 import { useHeaderHeight } from '@/navigation/useHeaderHeight';
-import { useAuthStore } from '@/store/authStore';
+import { useAppSelector } from '@/store';
 import type { Gender, User } from '@/types';
 import { digitsOnly } from '@/utils/card';
 import { formatDate } from '@/utils/format';
@@ -139,7 +139,7 @@ function ProfileForm({ user }: { user: User }) {
 }
 
 export default function EditProfileScreen() {
-  const user = useAuthStore((state) => state.user);
+  const user = useAppSelector((state) => state.auth.user);
   if (!user) {
     return (
       <Screen>

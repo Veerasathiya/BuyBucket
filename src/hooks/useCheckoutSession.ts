@@ -1,8 +1,7 @@
 import { useAddresses } from '@/hooks/queries/account';
 import { useDeliveryEstimate } from '@/hooks/queries/catalog';
 import { useCoarseNow } from '@/hooks/useNow';
-import { useCartStore } from '@/store/cartStore';
-import { useCheckoutStore, type CheckoutSource } from '@/store/checkoutStore';
+import { useAppSelector, type CheckoutSource } from '@/store';
 import type { Address, CartItem, DeliveryMethodId } from '@/types';
 import { isSameDayAvailable } from '@/utils/delivery';
 import { calculatePriceBreakdown } from '@/utils/pricing';
@@ -25,13 +24,13 @@ function resolveAddress(addresses: Address[] | undefined, selectedId: string | n
  */
 export function useCheckoutSession() {
   const now = useCoarseNow();
-  const storedSource = useCheckoutStore((state) => state.source);
-  const buyNowItem = useCheckoutStore((state) => state.buyNowItem);
-  const buyNowCoupon = useCheckoutStore((state) => state.buyNowCoupon);
-  const chosenMethod = useCheckoutStore((state) => state.deliveryMethod);
-  const selectedAddressId = useCheckoutStore((state) => state.selectedAddressId);
-  const cartItems = useCartStore((state) => state.items);
-  const cartCoupon = useCartStore((state) => state.coupon);
+  const storedSource = useAppSelector((state) => state.checkout.source);
+  const buyNowItem = useAppSelector((state) => state.checkout.buyNowItem);
+  const buyNowCoupon = useAppSelector((state) => state.checkout.buyNowCoupon);
+  const chosenMethod = useAppSelector((state) => state.checkout.deliveryMethod);
+  const selectedAddressId = useAppSelector((state) => state.checkout.selectedAddressId);
+  const cartItems = useAppSelector((state) => state.cart.items);
+  const cartCoupon = useAppSelector((state) => state.cart.coupon);
 
   const source: CheckoutSource = storedSource === 'buy_now' && buyNowItem ? 'buy_now' : 'cart';
   const lines = source === 'buy_now' && buyNowItem ? [buyNowItem] : cartItems.length ? cartItems : EMPTY;

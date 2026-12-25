@@ -31,7 +31,7 @@ import {
 } from '@/hooks/queries/account';
 import { useRefresh } from '@/hooks/useRefresh';
 import { getErrorMessage } from '@/services/api/errors';
-import { useAuthStore } from '@/store/authStore';
+import { useAppSelector } from '@/store';
 import type { SavedCard, SavedPaymentMethod, SavedUpi } from '@/types';
 import { CARD_BRAND_LABEL, isExpiryInFuture } from '@/utils/card';
 import { applyServerErrors } from '@/utils/forms';
@@ -85,7 +85,7 @@ function MethodActions({
 
 function AddCardSheet({ onClose }: { onClose: () => void }) {
   const toast = useToast();
-  const user = useAuthStore((state) => state.user);
+  const user = useAppSelector((state) => state.auth.user);
   const addCard = useAddCard();
   const { control, handleSubmit, setError, formState } = useForm<SaveCardFormValues>({
     resolver: zodResolver(saveCardSchema),

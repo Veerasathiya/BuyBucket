@@ -6,8 +6,7 @@ import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated'
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/context/ThemeContext';
-import { selectCartCount, useCartStore } from '@/store/cartStore';
-import { useWishlistStore } from '@/store/wishlistStore';
+import { selectCartCount, useAppSelector } from '@/store';
 import type { IconName } from '@/types';
 import { pluralize } from '@/utils/format';
 import { haptics } from '@/utils/haptics';
@@ -33,8 +32,8 @@ const PILL_WIDTH = 56;
 export function BottomTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { colors, shadows } = useTheme();
   const [width, setWidth] = useState(0);
-  const cartCount = useCartStore(selectCartCount);
-  const wishlistCount = useWishlistStore((store) => store.items.length);
+  const cartCount = useAppSelector(selectCartCount);
+  const wishlistCount = useAppSelector((state) => state.wishlist.items.length);
 
   const tabWidth = width / Math.max(1, state.routes.length);
   const pillStyle = useAnimatedStyle(() => ({

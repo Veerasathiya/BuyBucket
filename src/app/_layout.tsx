@@ -5,10 +5,8 @@ import { useState } from 'react';
 
 import { AnimatedSplash } from '@/components/brand/AnimatedSplash';
 import { AppProviders } from '@/context/AppProviders';
-import { useStoresHydrated } from '@/hooks/useStoresHydrated';
 import { useStackScreenOptions } from '@/navigation/stackOptions';
-import { selectIsAuthenticated, useAuthStore } from '@/store/authStore';
-import { usePreferencesStore } from '@/store/preferencesStore';
+import { selectIsAuthenticated, useAppSelector, useStoresHydrated } from '@/store';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -20,19 +18,23 @@ export const unstable_settings = {
 };
 
 function RootNavigator() {
-  const isAuthenticated = useAuthStore(selectIsAuthenticated);
-  const hasSeenOnboarding = usePreferencesStore((state) => state.hasSeenOnboarding);
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const hasSeenOnboarding = useAppSelector((state) => state.preferences.hasSeenOnboarding);
   const screenOptions = useStackScreenOptions();
+  // The one group the user may see right now. Every guard redirects here, so a blocked route
+  // (such as the launch URL "/" while signed out) opens the right screen instead of falling back
+  // to an arbitrary root screen like Terms of Use.
+  const home = { name: isAuthenticated ? '(app)' : hasSeenOnboarding ? '(auth)' : 'onboarding' };
 
   return (
     <Stack screenOptions={screenOptions}>
-      <Stack.Protected guard={!isAuthenticated && !hasSeenOnboarding}>
+      <Stack.Protected guard={!isAuthenticated && !hasSeenOnboarding} redirectTo={home}>
         <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
       </Stack.Protected>
-      <Stack.Protected guard={!isAuthenticated && hasSeenOnboarding}>
+      <Stack.Protected guard={!isAuthenticated && hasSeenOnboarding} redirectTo={home}>
         <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'fade' }} />
       </Stack.Protected>
-      <Stack.Protected guard={isAuthenticated}>
+      <Stack.Protected guard={isAuthenticated} redirectTo={home}>
         <Stack.Screen name="(app)" options={{ headerShown: false, animation: 'fade' }} />
       </Stack.Protected>
       <Stack.Screen name="privacy-policy" options={{ title: 'Privacy Policy' }} />
@@ -42,7 +44,8 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+/** Waits for persisted state and icon fonts, showing the animated splash meanwhile. */
+function AppShell() {
   const hydrated = useStoresHydrated();
   const [fontsLoaded, fontError] = useFonts(Ionicons.font);
   // A font failure should not block the app; icons fall back to empty glyphs.
@@ -50,9 +53,17 @@ export default function RootLayout() {
   const [splashVisible, setSplashVisible] = useState(true);
 
   return (
-    <AppProviders>
+    <>
       {ready ? <RootNavigator /> : null}
       {splashVisible ? <AnimatedSplash ready={ready} onFinish={() => setSplashVisible(false)} /> : null}
+    </>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <AppProviders>
+      <AppShell />
     </AppProviders>
   );
 }

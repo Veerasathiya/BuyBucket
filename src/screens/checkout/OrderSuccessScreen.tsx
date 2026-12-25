@@ -10,7 +10,7 @@ import { getDeliveryMethod } from '@/constants/commerce';
 import { useTheme } from '@/context/ThemeContext';
 import { useOrder } from '@/hooks/queries/orders';
 import { openTab } from '@/navigation/tabs';
-import { useAuthStore } from '@/store/authStore';
+import { useAppSelector } from '@/store';
 import type { IconName } from '@/types';
 import { formatDate, formatPrice, maskEmail } from '@/utils/format';
 
@@ -33,7 +33,7 @@ const goHome = () => openTab('/');
 export default function OrderSuccessScreen() {
   const { orderId } = useLocalSearchParams<{ orderId?: string }>();
   const { data: order, isPending } = useOrder(orderId);
-  const user = useAuthStore((state) => state.user);
+  const user = useAppSelector((state) => state.auth.user);
   const { colors, radius, spacing } = useTheme();
   const insets = useSafeAreaInsets();
 

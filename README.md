@@ -113,7 +113,8 @@ src/
     query/              TanStack Query client
     *.service.ts        One service per domain: auth, products, cart, orders, addresses...
   hooks/                Data hooks (hooks/queries) and UI hooks
-  store/                Zustand stores (auth session, cart, wishlist, checkout, preferences, history)
+  store/                Redux Toolkit store: one slice per feature (auth, cart, wishlist, checkout,
+                        preferences, history), typed hooks, persistence and listeners
   context/              Theme, toast and app providers
   theme/                Colour tokens, typography, spacing, radii, shadows
   types/ utils/ constants/
@@ -128,9 +129,20 @@ Use `openTab()` from `src/navigation/tabs.ts` to jump to a tab from a pushed scr
 to the existing tab navigator instead of stacking a second one, as `router.navigate` would.
 
 **State.** Server data lives in TanStack Query, with query keys and hooks in `src/hooks/queries`.
-Client state lives in Zustand stores. The session is persisted in the device keychain or
-keystore with `expo-secure-store`. The cart, wishlist, checkout draft, preferences and history
-are persisted in AsyncStorage, so the cart and wishlist survive restarts and work offline.
+Client state lives in a Redux Toolkit store (`src/store`), with one slice per feature.
+
+- Components read state with `useAppSelector` and change it with `useAppDispatch`, for example
+  `dispatch(setCartQuantity({ key, quantity }))`. Actions that return a value, such as
+  `addToCart` (added, updated or limit reached) and `removeFromCart` (the removed line, for undo),
+  are thunks.
+- Code outside React, such as the API client, uses `store.getState()` and `store.dispatch()`.
+- Side effects that follow state changes use the listener middleware (`startAppListening`):
+  clearing account data when the session ends, and pushing cart and wishlist changes to the server.
+- `src/store/persistence.ts` saves each slice when it changes and restores it on launch; the
+  splash stays up until `state.hydration.done`. The session goes to the device keychain or keystore
+  with `expo-secure-store`. The cart, wishlist, checkout choices, preferences and history go to
+  AsyncStorage, so the cart and wishlist survive restarts and work offline. To persist a new
+  slice, add an entry to `PERSISTED` there.
 
 **API layer.** Screens never call Axios directly; they use the domain services in
 `src/services`. The shared client in `src/services/api/client.ts` adds the bearer token,
